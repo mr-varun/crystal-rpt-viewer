@@ -65,6 +65,7 @@ function Dump-Object($o) {
         3 { $d.right = G $o 'Right'; $d.bottom = G $o 'Bottom' }
         4 { $d.right = G $o 'Right'; $d.bottom = G $o 'Bottom' }
         5 { $d.subreport = G $o 'SubreportName' }
+        9 { $f = G $o 'Field'; if ($f) { $d.field = G $f 'Name' } }   # picture (blob) field
     }
     return $d
 }

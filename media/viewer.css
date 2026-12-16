@@ -67,3 +67,15 @@ summary { cursor: pointer; padding: 2px 0; }
   background: var(--vscode-input-background); color: var(--vscode-input-foreground);
   border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
 }
+
+.obj.blob { border: 1px solid #888; background: #f2f2f2; color: #555; white-space: pre-wrap; font: 11px var(--vscode-font-family); padding: 2px; text-align: center; }
+
+/* ---- preview ---- */
+.note { opacity: .75; margin: 0 0 8px; max-width: 900px; }
+.pbar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+button.primary { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+button.primary:hover { background: var(--vscode-button-hoverBackground); }
+button:disabled { opacity: .5; cursor: default; }
+.preview:not(:empty) { background: #fff; color: #000; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.4); overflow: auto; }
+.preview table { width: auto; min-width: 100%; }
+.preview td, .preview th { border: none; padding: 0; background: none; position: static; }

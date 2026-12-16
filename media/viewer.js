@@ -113,6 +113,7 @@
     // short form in the layout: {table.column} -> {column}; full name is in the tooltip
     if (o.kind === 'field') label = (o.field || o.name).replace(/\{[^{}@?.]+\.([^{}]+)\}/g, '{$1}');
     if (o.kind === 'subreport') label = `[subreport: ${o.subreport}]`;
+    if (o.kind === 'blob') label = '🖼 picture' + (o.field ? '\n' + o.field.replace(/\{[^{}@?.]+\.([^{}]+)\}/g, '{$1}') : '');
     if (label == null) label = `[${o.kind}]`;
     return el('div', { class: cls, style: s, title: objTitle(o), text: label });
   }
@@ -225,7 +226,45 @@
       el('table', {}, el('thead', {}, el('tr', {}, ['Where', 'Kind', 'Name', 'Value'].map((h) => el('th', { text: h })))), tbody));
   }
 
+  // ---------- preview (real data; only when the user clicks) ----------
+  let previewNode = null, previewStatus = null, previewBody = null, previewBtn = null;
+  function buildPreview() {
+    previewStatus = el('span', { class: 'pstatus', text: 'Not run yet.' });
+    previewBtn = el('button', { class: 'primary', text: 'Run preview', onclick: () => {
+      previewBtn.disabled = true;
+      previewStatus.textContent = 'Running the report with its database… (up to 2 minutes)';
+      vscode.postMessage({ type: 'preview' });
+    } });
+    previewBody = el('div', { class: 'preview' });
+    previewNode = el('div', {},
+      el('p', { class: 'note', text: 'Preview runs the report with real data from its database (read only, through its ODBC data source), like printing it from the program. The report file is not changed. The temporary HTML is deleted when you close this tab.' }),
+      el('div', { class: 'pbar' }, previewBtn, previewStatus),
+      previewBody);
+    return previewNode;
+  }
+  const DROP = 'script,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,select';
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (!m || m.type !== 'preview' || !previewNode) return;
+    previewBtn.disabled = false;
+    previewBtn.textContent = 'Run again';
+    if (!m.ok) {
+      previewStatus.textContent = 'Preview failed.';
+      previewBody.replaceChildren(el('div', { class: 'error' }, el('pre', { text: m.error })));
+      return;
+    }
+    // Crystal's HTML: parse it (nothing runs), drop active elements and on* attributes, show the body.
+    const doc = new DOMParser().parseFromString(m.html, 'text/html');
+    doc.querySelectorAll(DROP).forEach((n) => n.remove());
+    doc.querySelectorAll('*').forEach((n) => {
+      for (const a of [...n.attributes]) if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+    });
+    previewBody.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)));
+    previewStatus.textContent = `Done in ${m.seconds} s.`;
+  });
+
   tab('Layout', () => buildLayout(rep));
+  tab('Preview', buildPreview);
   tab('Details', () => buildDetails(rep, false));
   tab('Find', buildSearch);
   for (const sr of arr(rep.subreports)) {

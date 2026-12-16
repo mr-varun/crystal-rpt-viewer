@@ -4,6 +4,7 @@ A VS Code extension that opens Crystal Reports 8 `.rpt` files as a read-only pag
 
 | Tab | Shows |
 |---|---|
+| Preview | Click **Run preview**: Crystal runs the report with real data from its database (through the report's ODBC data source, read only) and exports HTML, shown here with pictures. Only on a click. Temp files in `%TEMP%\crystal-rpt-viewer` are deleted when the tab closes (left-overs after 1 hour, at the next start). |
 | Layout | Each section (Report Header, Page Header, Details…) with its fields, text, lines and boxes at their real place. Hover an object for full details. Zoom 50–200 %. |
 | Details | File info, database tables (as stored), table links, record selection formula, formulas, parameters, groups, sort fields, all objects per section |
 | Find | One filterable list of every field, text and formula |
@@ -16,8 +17,12 @@ A VS Code extension that opens Crystal Reports 8 `.rpt` files as a read-only pag
 
 ## Safety
 
-View only. The helper never saves the report, never previews, exports or reads records,
-and never reads `SQLQueryString` or field `Value`s: those connect to the database and can show pop-up dialogs.
+The `.rpt` is never saved (both helpers open it as a temp copy).
+
+- Design view (`helper\rpt-dump.ps1`) never connects: it never previews, exports or reads records,
+  and never reads `SQLQueryString` or field `Value`s (those connect and can show pop-up dialogs).
+- Preview (`helper\rpt-preview.ps1`) connects, read only, and only when you click. Crystal 8 has no PDF export
+  ("Missing or out-of-date export DLL"), so it exports HTML 3.2. If Crystal shows a dialog, the helper is stopped after 2 minutes.
 
 ## How it works
 
