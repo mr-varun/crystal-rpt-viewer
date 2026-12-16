@@ -1,0 +1,27 @@
+{
+  "name": "crystal-rpt-viewer",
+  "displayName": "Crystal RPT Viewer",
+  "description": "View Crystal Reports 8 .rpt files (layout, tables, formulas) using the installed 32-bit Crystal runtime. View only: never connects to a database, never saves.",
+  "version": "0.1.0",
+  "publisher": "varun",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.80.0" },
+  "os": ["win32"],
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "crystalRpt.viewer",
+        "displayName": "Crystal Report Viewer",
+        "selector": [{ "filenamePattern": "*.rpt" }],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      { "command": "crystalRpt.refresh", "title": "Crystal RPT: Reload report" }
+    ]
+  }
+}
