@@ -48,3 +48,7 @@ Open any `.rpt` file. To see the raw file instead: right-click the tab → **Reo
 Command **Crystal RPT: Reload report** (or the Reload button) reads the file again.
 
 To remove: delete the junction `%USERPROFILE%\.vscode\extensions\varun.crystal-rpt-viewer-0.1.0` and restart VS Code.
+
+## Licence
+
+MIT, see `LICENSE`.
