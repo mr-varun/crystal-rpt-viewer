@@ -41,7 +41,7 @@ C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionP
 Link this folder into the VS Code extensions folder, then restart VS Code:
 
 ```
-mklink /J "%USERPROFILE%\.vscode\extensions\varun.crystal-rpt-viewer-0.1.0" "C:\dev\personal\crystal-rpt-viewer"
+mklink /J "%USERPROFILE%\.vscode\extensions\varun.crystal-rpt-viewer-0.1.0" "D:\personal\crystal-rpt-viewer"
 ```
 
 Open any `.rpt` file. To see the raw file instead: right-click the tab → **Reopen Editor With… → Text Editor**.
