@@ -1,15 +1,24 @@
 {
   "name": "crystal-rpt-viewer",
   "displayName": "Crystal RPT Viewer",
-  "description": "View Crystal Reports 8 .rpt files in VS Code: design layout, tables, formulas, and a preview with real data. Uses the installed 32-bit Crystal runtime. Never saves the report.",
+  "description": "View and edit Crystal Reports 8 .rpt files in VS Code: design layout, formulas, preview with real data, and search across reports. Uses the installed 32-bit Crystal runtime.",
   "version": "0.1.0",
   "publisher": "varun",
   "private": true,
-  "repository": { "type": "git", "url": "https://github.com/mr-varun/crystal-rpt-viewer.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mr-varun/crystal-rpt-viewer.git"
+  },
   "license": "MIT",
-  "engines": { "vscode": "^1.80.0" },
-  "os": ["win32"],
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "os": [
+    "win32"
+  ],
+  "categories": [
+    "Other"
+  ],
   "main": "./extension.js",
   "activationEvents": [],
   "contributes": {
@@ -17,12 +26,52 @@
       {
         "viewType": "crystalRpt.viewer",
         "displayName": "Crystal Report Viewer",
-        "selector": [{ "filenamePattern": "*.rpt" }],
+        "selector": [
+          {
+            "filenamePattern": "*.rpt"
+          }
+        ],
         "priority": "default"
       }
     ],
     "commands": [
-      { "command": "crystalRpt.refresh", "title": "Crystal RPT: Reload report" }
-    ]
+      {
+        "command": "crystalRpt.refresh",
+        "title": "Crystal RPT: Reload report"
+      },
+      {
+        "command": "crystalRpt.openDesigner",
+        "title": "Crystal RPT: Open in Crystal Designer"
+      },
+      {
+        "command": "crystalRpt.search",
+        "title": "Crystal RPT: Search in reports…"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "crystalRpt.openDesigner",
+          "when": "resourceExtname =~ /^\\.rpt$/i && resourceScheme == file",
+          "group": "navigation@90"
+        },
+        {
+          "command": "crystalRpt.search",
+          "when": "explorerResourceIsFolder && resourceScheme == file",
+          "group": "4_search@90"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Crystal RPT Viewer",
+      "properties": {
+        "crystalRpt.designerPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "C:\\Program Files (x86)\\Seagate Software\\Crystal Reports\\crw32.exe",
+          "description": "Full path of the Crystal Reports 8 designer (crw32.exe)."
+        }
+      }
+    }
   }
 }

@@ -29,6 +29,7 @@
   const header = el('div', { class: 'top' },
     el('h1', { text: fileName }),
     el('span', { class: 'path', text: data.path }),
+    el('button', { text: 'Open in Crystal Designer', onclick: () => vscode.postMessage({ type: 'designer' }) }),
     el('button', { text: 'Reload', onclick: () => vscode.postMessage({ type: 'reload' }) }));
   app.append(header);
 
@@ -242,9 +243,70 @@
       previewBody);
     return previewNode;
   }
+
+  // ---------- edit (main report only; saved by helper\rpt-edit.ps1) ----------
+  let onSaved = null;
+  function buildEdit() {
+    const norm = (s) => String(s ?? '').replace(/\r\n?/g, '\n');
+    const fields = [];
+    const count = el('span', { class: 'pstatus' });
+    const errBox = el('div');
+    const list = el('div');
+    const save = el('button', { class: 'primary', text: 'Save to report', onclick: () => {
+      save.disabled = true; undo.disabled = true;
+      for (const f of fields) f.input.disabled = true;
+      count.textContent = 'Saving…';
+      errBox.replaceChildren();
+      vscode.postMessage({ type: 'save', sha256: data.sha256,
+        changes: fields.filter((f) => f.dirty()).map((f) => ({ ...f.change, old: f.old, value: f.input.value })) });
+    } });
+    const undo = el('button', { text: 'Undo all', onclick: () => { for (const f of fields) f.input.value = f.old; update(); } });
+    let wasDirty = false;
+    const update = () => {
+      let n = 0;
+      for (const f of fields) { const d = f.dirty(); f.row.classList.toggle('changed', d); if (d) n++; }
+      save.disabled = undo.disabled = n === 0;
+      count.textContent = n ? `${n} change${n === 1 ? '' : 's'} not saved` : 'No changes.';
+      if (wasDirty !== n > 0) { wasDirty = n > 0; vscode.postMessage({ type: 'dirty', value: wasDirty }); }
+    };
+    onSaved = (m) => {
+      for (const f of fields) f.input.disabled = false;
+      update();
+      if (m.error) errBox.replaceChildren(el('div', { class: 'error' }, el('b', { text: 'Not saved. The report was not changed.' }), el('pre', { text: m.error })));
+    };
+    const field = (label, value, change) => {
+      const old = norm(value);
+      const input = el('textarea', { class: 'mono', rows: Math.min(14, old.split('\n').length), spellcheck: 'false', oninput: update });
+      input.value = old;
+      const row = el('div', { class: 'editrow' }, el('label', {}, el('span', { text: label }), input));
+      fields.push({ row, input, old, change, text: (label + ' ' + old).toLowerCase(), dirty: () => input.value !== old });
+      return row;
+    };
+    const group = (title, rows) => { if (rows.length) list.append(section(title, rows)); };
+    group('Record selection formula', [field('Record selection', rep.recordSelection, { type: 'selection' })]);
+    group('Formulas', arr(rep.formulas).map((f) => field('@' + f.name, f.text, { type: 'formula', name: f.name })));
+    const texts = [];
+    arr(rep.sections).forEach((s, si) => arr(s.objects).forEach((o, oi) => {
+      if (o.kind === 'text') texts.push(field(`${s.area || s.name}: ${o.name}`, o.text, { type: 'text', section: si, object: oi, name: o.name }));
+    }));
+    group('Text', texts);
+    group('Table location', arr(rep.tables).map((t, i) => t.error ? null : field(t.name, t.location, { type: 'table', index: i, name: t.name })).filter(Boolean));
+    const filter = el('input', { type: 'search', class: 'filter', placeholder: 'Filter…', oninput: () => {
+      const q = filter.value.toLowerCase();
+      for (const f of fields) f.row.hidden = !!q && !f.text.includes(q) && !f.dirty();
+      for (const s of list.children) s.hidden = ![...s.querySelectorAll('.editrow')].some((r) => !r.hidden);
+    } });
+    const node = el('div', { class: 'details edit' },
+      el('p', { class: 'note', text: 'Change the text, then click Save to report. Formulas are checked first, and the old file is kept as a .bak copy. A changed text keeps one font only: if one text box mixes fonts or has a field inside it, change it in the Crystal Designer. Closing this tab loses changes that are not saved.' }),
+      el('div', { class: 'pbar sticky' }, save, undo, count), errBox, filter, list);
+    update();
+    return node;
+  }
+
   const DROP = 'script,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,select';
   window.addEventListener('message', (ev) => {
     const m = ev.data;
+    if (m && m.type === 'saved' && onSaved) onSaved(m);
     if (!m || m.type !== 'preview' || !previewNode) return;
     previewBtn.disabled = false;
     previewBtn.textContent = 'Run again';
@@ -267,6 +329,7 @@
   tab('Preview', buildPreview);
   tab('Details', () => buildDetails(rep, false));
   tab('Find', buildSearch);
+  if (data.canEdit) tab('Edit', buildEdit);
   for (const sr of arr(rep.subreports)) {
     tab(`Subreport: ${sr.name}`, () => sr.error
       ? el('div', { class: 'error' }, el('pre', { text: sr.error }))
